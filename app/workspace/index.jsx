@@ -1274,21 +1274,12 @@ function App({ account, business, businesses, switchBusiness, onSignOut }) {
                   </label>
                   <div className="clientgrid">
                     {!clients.length && (
-                      <div className="panel empty">
-                        <Users size={25} />
-                        <h3>Your client directory starts here</h3>
-                        <button
-                          className="primary"
-                          onClick={() => {
-                            setEditingClient(null);
-                            setModal("client");
-                          }}
-                        >
-                          New client
-                        </button>
-                      </div>
+                      <p className="muted" role="status">
+                        No existing clients
+                      </p>
                     )}
-                    {workspaceMatches(clientSearch || " ", [], clients).clients.length === 0 &&
+                    {!!clients.length &&
+                      workspaceMatches(clientSearch || " ", [], clients).clients.length === 0 &&
                       clientSearch && (
                         <div className="panel empty">
                           <h3>No matching clients</h3>
