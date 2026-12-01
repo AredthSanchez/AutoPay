@@ -216,3 +216,40 @@ export function duplicateDraft(invoice) {
     items: invoice.items.map((item) => ({ ...item })),
   };
 }
+
+// Treat case and repeated spaces as the same company name across invoice records.
+export const companyNameKey = (name) =>
+  String(name || "")
+    .trim()
+    .replace(/\s+/g, " ")
+    .toLowerCase();
+
+// Sum open and paid invoices in cents so each company appears only once in the chart.
+export function companyInvoiceTotals(invoices) {
+  const groups = new Map();
+  for (const invoice of invoices) {
+    if (invoice.deleted || !["OPEN", "PAID"].includes(invoice.status)) continue;
+    const key = companyNameKey(invoice.client);
+    if (!key) continue;
+    const group = groups.get(key) || {
+      key,
+      name: String(invoice.client).trim().replace(/\s+/g, " "),
+      paidCents: 0,
+      outstandingCents: 0,
+      count: 0,
+    };
+    group[invoice.status === "PAID" ? "paidCents" : "outstandingCents"] += Math.round(
+      invoice.total * 100,
+    );
+    group.count++;
+    groups.set(key, group);
+  }
+  return [...groups.values()]
+    .map((group) => ({
+      ...group,
+      paid: group.paidCents / 100,
+      outstanding: group.outstandingCents / 100,
+      total: (group.paidCents + group.outstandingCents) / 100,
+    }))
+    .sort((a, b) => a.name.localeCompare(b.name));
+}

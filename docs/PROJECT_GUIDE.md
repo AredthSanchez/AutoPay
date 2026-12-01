@@ -777,3 +777,7 @@ Apply migration `0006_scheduled_reports.sql` before deploying the new Worker. Th
 Any business member can use Delete client in the client profile. A confirmation message explains that the saved profile and banking fields are removed, while historical invoices, notes on those invoices, and invoice attachments remain. POST `/api/clients/:clientId/delete` requires business membership and `{confirmed: true}`. It also supports client entries inferred from legacy invoices.
 
 Migration `0007_deleted_clients.sql` records removed business/email pairs so old invoices do not recreate a deleted profile in client listings. New invoices do not automatically restore that client. Explicitly adding a client with the same email clears the marker. The profile itself is deleted, including encrypted bank fields; its email still exists in historical invoice snapshots and the deletion marker. This is not complete erasure of every reference to the client.
+
+### Company totals in the overview chart
+
+Collection overview groups open and paid invoices by company name (ignoring case and repeated spaces). Each company has one stacked paid/outstanding bar, with totals summed in cents. Void and trashed records are excluded from chart amounts. Clicking a company clears previous invoice filters and opens all of that company's non-trashed invoices, including void records. The company filter is exact, visible, and clearable; charts scroll horizontally rather than dropping companies after an arbitrary limit.

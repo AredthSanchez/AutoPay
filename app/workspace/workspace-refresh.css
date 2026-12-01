@@ -1227,3 +1227,10 @@
     flex-basis: 100%;
   }
 }
+
+/* Keep one full-name label per company, with horizontal scrolling for larger lists. */
+.company-bars { overflow-x: auto; overflow-y: hidden; padding-bottom: 10px; }
+.company-bars .barcolumn { flex: 1 0 100px; padding-bottom: 28px; }
+.company-bars .barcolumn small { font-size: 12px; max-width: 100px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.company-bars .bar:focus-visible { outline: 3px solid #2563eb; outline-offset: 3px; }
+.company-filter-summary { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:12px; padding:14px 24px; border-bottom:1px solid #e2e8f0; }

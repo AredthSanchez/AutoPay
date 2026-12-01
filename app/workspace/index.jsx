@@ -55,6 +55,8 @@ import {
   quickMatches,
   sortInvoices,
   duplicateDraft,
+  companyNameKey,
+  companyInvoiceTotals,
 } from "./domain";
 import "./style.css";
 import "./workspace-refresh.css";
@@ -98,6 +100,7 @@ function App({ account, business, businesses, switchBusiness, onSignOut }) {
     [voiceSetup, setVoiceSetup] = useState({}),
     [view, setView] = useState("Overview"),
     [search, setSearch] = useState(""),
+    [companyFilter, setCompanyFilter] = useState(null),
     [filter, setFilter] = useState("All invoices"),
     [selected, setSelected] = useState(null),
     [purgeTarget, setPurgeTarget] = useState(null),
@@ -173,8 +176,13 @@ function App({ account, business, businesses, switchBusiness, onSignOut }) {
   const paid = invoices.filter((i) => i.status === "PAID");
   const outstanding = active.reduce((s, i) => s + i.total, 0),
     collected = paid.reduce((s, i) => s + i.total, 0);
+  const companies = companyInvoiceTotals(invoices);
+  const largestCompanyTotal = Math.max(1, ...companies.map((company) => company.total));
+  const companyInvoices = companyFilter
+    ? invoices.filter((i) => companyNameKey(i.client) === companyFilter.key)
+    : invoices;
   const filtered = sortInvoices(
-    invoices.filter(
+    companyInvoices.filter(
       (i) =>
         (i.client + " " + i.number + " " + i.email).toLowerCase().includes(search.toLowerCase()) &&
         (filter === "All invoices" ||
@@ -196,7 +204,7 @@ function App({ account, business, businesses, switchBusiness, onSignOut }) {
   useEffect(() => {
     setPage(1);
     setChecked([]);
-  }, [search, filter, filters, quickView, sort, pageSize]);
+  }, [search, filter, filters, quickView, sort, pageSize, companyFilter]);
   const checkedInvoices = filtered.filter((i) => checked.includes(i.id));
   const checkedIds = checkedInvoices.map((i) => i.id);
   function toggleChecked(id) {
@@ -249,6 +257,7 @@ function App({ account, business, businesses, switchBusiness, onSignOut }) {
   }
   function nav(v) {
     setView(v);
+    setCompanyFilter(null);
     setQuickView("all");
     setPage(1);
     setChecked([]);
@@ -260,6 +269,7 @@ function App({ account, business, businesses, switchBusiness, onSignOut }) {
     setMobile(false);
   }
   function clearInvoiceFilters() {
+    setCompanyFilter(null);
     setQuickView("all");
     setFilters(emptyFilters());
     setFilter("All invoices");
@@ -681,7 +691,7 @@ function App({ account, business, businesses, switchBusiness, onSignOut }) {
                       <div className="panelhead">
                         <div>
                           <h3>Collection overview</h3>
-                          <p>A snapshot of your invoice portfolio</p>
+                          <p>Open and paid invoice totals by company</p>
                         </div>
                         <span className="mini-pill">All time</span>
                       </div>
@@ -689,27 +699,35 @@ function App({ account, business, businesses, switchBusiness, onSignOut }) {
                         {money(collected)}
                         <span>collected to date</span>
                       </div>
-                      <div className="bars" aria-label="Amounts by invoice">
-                        {invoices
-                          .filter((i) => i.status !== "VOID")
-                          .slice(0, 8)
-                          .reverse()
-                          .map((i) => (
-                            <div className="barcolumn" key={i.id}>
+                      <div
+                        className="bars company-bars"
+                        aria-label="Open and paid invoice totals by company"
+                      >
+                        {!companies.length && <p className="muted">No invoices to chart yet.</p>}
+                        {companies.map((company) => {
+                          const paidPercent = company.total
+                            ? (company.paid / company.total) * 100
+                            : 0;
+                          const summary = `${company.name}: ${money(company.total)} total, ${money(company.paid)} paid, ${money(company.outstanding)} outstanding, ${company.count} invoice${company.count === 1 ? "" : "s"}`;
+                          return (
+                            <div className="barcolumn" key={company.key}>
                               <button
-                                aria-label={`${i.client}: ${money(i.total)}, ${status(i)}`}
-                                onClick={() => setSelected(i.id)}
+                                className="bar"
+                                title={summary}
+                                aria-label={`View invoices for ${summary}`}
                                 style={{
-                                  height: Math.max(
-                                    10,
-                                    (130 * i.total) / Math.max(1, ...invoices.map((i) => i.total)),
-                                  ),
+                                  height: Math.max(8, (company.total / largestCompanyTotal) * 126),
+                                  background: `linear-gradient(to top, #14b8a6 0%, #14b8a6 ${paidPercent}%, #93c5fd ${paidPercent}%, #93c5fd 100%)`,
                                 }}
-                                className={i.status === "PAID" ? "bar paidbar" : "bar"}
+                                onClick={() => {
+                                  nav("Invoices");
+                                  setCompanyFilter({ key: company.key, name: company.name });
+                                }}
                               />
-                              <small>{i.client.split(" ")[0]}</small>
+                              <small title={company.name}>{company.name}</small>
                             </div>
-                          ))}
+                          );
+                        })}
                       </div>
                       <div className="chartlegend">
                         <span>
@@ -720,7 +738,7 @@ function App({ account, business, businesses, switchBusiness, onSignOut }) {
                           <i className="legend" />
                           Outstanding
                         </span>
-                        <small>Click a bar to view its invoice</small>
+                        <small>Click a company to view its invoices</small>
                       </div>
                     </div>
                     <section className="panel followup-panel">
@@ -783,7 +801,9 @@ function App({ account, business, businesses, switchBusiness, onSignOut }) {
                     <div>
                       <h3>
                         {view === "Overview" ? "Your invoices" : "Invoice workspace"}{" "}
-                        <span className="count">{invoices.length}</span>
+                        <span className="count">
+                          {companyFilter ? filtered.length : invoices.length}
+                        </span>
                       </h3>
                       <p>Keep track of what’s paid and what’s next.</p>
                     </div>
@@ -796,20 +816,34 @@ function App({ account, business, businesses, switchBusiness, onSignOut }) {
                       Export Excel
                     </button>
                   </div>
+                  {companyFilter && (
+                    <div className="company-filter-summary" role="status">
+                      <span>
+                        Invoices for <strong>{companyFilter.name}</strong>
+                      </span>
+                      <button className="secondary" onClick={() => setCompanyFilter(null)}>
+                        Show all companies
+                      </button>
+                    </div>
+                  )}
                   <div className="invoice-quickviews">
                     {[
-                      ["all", "All invoices", invoices.length],
+                      ["all", "All invoices", companyInvoices.length],
                       [
                         "overdue",
                         "Overdue",
-                        invoices.filter((i) => quickMatches(i, "overdue")).length,
+                        companyInvoices.filter((i) => quickMatches(i, "overdue")).length,
                       ],
                       [
                         "week",
                         "Due in 7 days",
-                        invoices.filter((i) => quickMatches(i, "week")).length,
+                        companyInvoices.filter((i) => quickMatches(i, "week")).length,
                       ],
-                      ["attention", "Needs attention", invoices.filter((i) => i.flagged).length],
+                      [
+                        "attention",
+                        "Needs attention",
+                        companyInvoices.filter((i) => i.flagged).length,
+                      ],
                     ].map(([key, label, count]) => (
                       <button
                         key={key}
@@ -1390,7 +1424,7 @@ function App({ account, business, businesses, switchBusiness, onSignOut }) {
                         <button
                           className="secondary"
                           onClick={() => {
-                            setView("Invoices");
+                            nav("Invoices");
                             setSearch(c.email);
                           }}
                         >

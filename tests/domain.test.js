@@ -135,3 +135,40 @@ test("duplicate drafts reset identity and payment history while retaining editab
   assert.equal(source.items[0].description, "Work");
   assert.match(draft.dueDate, /^\d{4}-\d{2}-\d{2}$/);
 });
+
+test("the overview combines company invoices and keeps paid/outstanding totals in cents", async () => {
+  const { companyInvoiceTotals, companyNameKey } = await import("../app/workspace/domain.js");
+  const input = [
+    { id: "a", client: "  Atlas   Studio ", email: "one@example.com", status: "OPEN", total: 0.1 },
+    { id: "b", client: "atlas studio", email: "two@example.com", status: "PAID", total: 0.2 },
+    { id: "c", client: "Atlas Logistics", status: "OPEN", total: 50 },
+    { id: "d", client: "Atlas Studio", status: "VOID", total: 1000 },
+    { id: "e", client: "Atlas Studio", status: "OPEN", total: 1000, deleted: true },
+  ];
+  const before = JSON.stringify(input);
+  const groups = companyInvoiceTotals(input);
+  assert.equal(groups.length, 2);
+  const atlas = groups.find((g) => g.key === "atlas studio");
+  assert.equal(atlas.total, 0.3);
+  assert.equal(atlas.paid, 0.2);
+  assert.equal(atlas.outstanding, 0.1);
+  assert.equal(atlas.count, 2);
+  assert.equal(JSON.stringify(input), before);
+  // Navigation uses the same exact company key, so similar names do not leak into its list.
+  const match = input.filter((i) => !i.deleted && companyNameKey(i.client) === atlas.key);
+  assert.deepEqual(
+    match.map((i) => i.id),
+    ["a", "b", "d"],
+  );
+});
+test("the company chart handles empty data and does not silently limit the company count", async () => {
+  const { companyInvoiceTotals } = await import("../app/workspace/domain.js");
+  assert.deepEqual(companyInvoiceTotals([]), []);
+  assert.equal(
+    companyInvoiceTotals(
+      Array.from({ length: 12 }, (_, n) => ({ client: `Company ${n}`, status: "OPEN", total: 10 })),
+    ).length,
+    12,
+  );
+  assert.deepEqual(companyInvoiceTotals([{ client: "Voided", status: "VOID", total: 10 }]), []);
+});
