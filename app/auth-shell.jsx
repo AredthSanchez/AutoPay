@@ -240,8 +240,8 @@ export default function AuthShell() {
     <main className="auth-layout">
       <section className="auth-story">
         <a className="logo" href="/">
-          <img className="brand-symbol" src="/autopay-logo.svg" alt="A" width="38" height="38" />
-          utopay.
+          <img className="brand-symbol" src="/autopay-logo.svg" alt="" width="38" height="38" />
+          autopay.
         </a>
         <span className="auth-eyebrow">BUILT FOR YOUR BUSINESS</span>
         <h1>

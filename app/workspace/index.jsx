@@ -292,8 +292,8 @@ function App({ account, business, businesses, switchBusiness, onSignOut }) {
             nav("Overview");
           }}
         >
-          <img className="brand-symbol" src="/autopay-logo.svg" alt="A" />
-          utopay<span className="logodot">.</span>
+          <img className="brand-symbol" src="/autopay-logo.svg" alt="" />
+          autopay<span className="logodot">.</span>
         </a>
         <div className="workspace">
           <span className="avatar small">
@@ -474,8 +474,8 @@ function App({ account, business, businesses, switchBusiness, onSignOut }) {
                 <div className="invoice-paper">
                   <div className="paperhead">
                     <span className="logo">
-                      <img className="brand-symbol" src="/autopay-logo.svg" alt="A" />
-                      utopay.
+                      <img className="brand-symbol" src="/autopay-logo.svg" alt="" />
+                      autopay.
                     </span>
                     <Badge invoice={chosen} />
                   </div>
