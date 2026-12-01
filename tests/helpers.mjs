@@ -5,8 +5,9 @@
  */
 import { DatabaseSync } from "node:sqlite";
 import { readFileSync } from "node:fs";
+import { DatabaseFiles } from "../worker/database-files.mjs";
 import { serve } from "../lib/autopay/service.mjs";
-export function setup({ env = {} } = {}) {
+export function setup({ env = {}, databaseFiles = false } = {}) {
   const sqlite = new DatabaseSync(":memory:");
   sqlite.exec(
     readFileSync(new URL("../drizzle/0000_friendly_johnny_storm.sql", import.meta.url), "utf8"),
@@ -88,7 +89,7 @@ export function setup({ env = {} } = {}) {
         },
         body: body instanceof FormData ? body : body ? JSON.stringify(body) : undefined,
       }),
-      { db, bucket, user, env },
+      { db, bucket: databaseFiles ? new DatabaseFiles(db) : bucket, user, env },
     );
   return { db, bucket, call, sqlite };
 }

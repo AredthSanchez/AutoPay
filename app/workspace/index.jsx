@@ -100,6 +100,7 @@ function App({ account, business, businesses, switchBusiness, onSignOut }) {
     [search, setSearch] = useState(""),
     [filter, setFilter] = useState("All invoices"),
     [selected, setSelected] = useState(null),
+    [purgeTarget, setPurgeTarget] = useState(null),
     [modal, setModal] = useState(null),
     [error, setError] = useState(""),
     [toast, setToast] = useState(""),
@@ -617,7 +618,7 @@ function App({ account, business, businesses, switchBusiness, onSignOut }) {
                             : view === "Voice activity"
                               ? "A transparent history of voice collection and payment events."
                               : view === "Trash"
-                                ? "Deleted invoices and their attachments stay here until you restore them."
+                                ? "Restore deleted invoices here, or permanently delete them and their attachments."
                                 : "Explore locally, or connect the full-stack version."}
                   </p>
                 </div>
@@ -1471,6 +1472,18 @@ function App({ account, business, businesses, switchBusiness, onSignOut }) {
                         <RefreshCw size={14} />
                         Restore
                       </button>
+                      {
+                        <button
+                          className="danger"
+                          disabled={busy}
+                          onClick={() => {
+                            setPurgeTarget(i);
+                            setModal("purge");
+                          }}
+                        >
+                          <Trash2 size={14} /> Permanently delete
+                        </button>
+                      }
                     </div>
                   ))}
                 </div>
@@ -1541,7 +1554,37 @@ function App({ account, business, businesses, switchBusiness, onSignOut }) {
           {toast}
         </div>
       )}
-      {modal && (
+      {modal === "purge" && purgeTarget && (
+        <Modal
+          title="Permanently delete invoice?"
+          onClose={() => {
+            if (!busy) setModal(null);
+          }}
+        >
+          <PurgeInvoice
+            invoice={purgeTarget}
+            busy={busy}
+            onCancel={() => setModal(null)}
+            onDelete={async () => {
+              setBusy(true);
+              setError("");
+              try {
+                await api.purge(purgeTarget.id);
+                setModal(null);
+                setPurgeTarget(null);
+                await load();
+                notify("Invoice permanently deleted");
+              } catch (e) {
+                setError(e.message);
+                throw e;
+              } finally {
+                setBusy(false);
+              }
+            }}
+          />
+        </Modal>
+      )}
+      {modal && modal !== "purge" && (
         <Modal
           title={
             modal === "client"
@@ -1557,6 +1600,7 @@ function App({ account, business, businesses, switchBusiness, onSignOut }) {
                   new: "Create an invoice",
                   edit: "Edit invoice",
                   delete: "Delete this invoice?",
+                  purge: "Permanently delete invoice?",
                   bank: "Client bank information",
                   clientdetails: "Client profile",
                   notes: "Invoice notes",
@@ -2057,7 +2101,9 @@ function InvoiceForm({
           <option value="">Enter client details manually</option>
           {clients.map((c) => (
             <option key={c.email} value={c.email}>
-              {c.name}{"  -  "}{c.email}
+              {c.name}
+              {"  -  "}
+              {c.email}
             </option>
           ))}
         </ClearableSelect>
@@ -3323,6 +3369,49 @@ function RecordPayment({ count, busy, onSave }) {
       <button className="primary submit" disabled={busy || !count}>
         {busy ? "Recording…" : "Record payments"}
       </button>
+    </form>
+  );
+}
+
+// Show what will be removed before requesting an irreversible deletion.
+function PurgeInvoice({ invoice, busy, onCancel, onDelete }) {
+  const [error, setError] = useState("");
+  return (
+    <form
+      className="purge-form"
+      onSubmit={async (e) => {
+        e.preventDefault();
+        setError("");
+        try {
+          await onDelete();
+        } catch (e) {
+          setError(e.message);
+        }
+      }}
+    >
+      <p>
+        <strong>
+          {invoice.number} · {invoice.client}
+        </strong>
+      </p>
+      <p>
+        This permanently removes the invoice, its notes, activity, payment details, attachments, and
+        invoice notification history from this workspace. It cannot be restored. Emails already sent
+        and payments made outside AutoPay are not reversed.
+      </p>
+      {error && (
+        <p className="error" role="alert">
+          {error}
+        </p>
+      )}
+      <div className="purge-actions">
+        <button type="button" className="secondary" disabled={busy} onClick={onCancel}>
+          Cancel
+        </button>
+        <button type="submit" className="danger" disabled={busy}>
+          {busy ? "Deleting…" : "Permanently delete"}
+        </button>
+      </div>
     </form>
   );
 }

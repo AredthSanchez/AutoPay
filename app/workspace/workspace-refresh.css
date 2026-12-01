@@ -1200,3 +1200,30 @@
 .shell .tablefooter {
   color: #64748b;
 }
+
+/* Keep irreversible deletion confirmation readable on desktop and mobile. */
+.purge-form {
+  display: grid;
+  gap: 18px;
+}
+.purge-form p {
+  margin: 0;
+  line-height: 1.6;
+}
+.purge-actions {
+  display: flex;
+  gap: 12px;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+}
+.trash-row > div:first-child {
+  flex: 1;
+}
+@media (max-width: 700px) {
+  .trash-row {
+    flex-wrap: wrap;
+  }
+  .trash-row > div:first-child {
+    flex-basis: 100%;
+  }
+}

@@ -310,7 +310,7 @@ Recording `PAID` documents a bookkeeping decision. It does not prove a payment s
 
 Invoice actions add timestamped activity, generally including the acting user's email. Changes use an optimistic `version` check. A stale edit returns `409` instead of silently overwriting another teammate's change.
 
-Deleting an invoice sets its deletion flag and moves it to Trash. Restoring clears that flag. It is not a hard-delete or a payment cancellation. Deleted invoices are excluded from the normal invoice list and assistant snapshots; their attachment records are retained for restoration.
+Deleting an invoice sets its deletion flag and moves it to Trash. Restoring clears that flag. It is not a hard-delete or a payment cancellation. Deleted invoices are excluded from the normal invoice list and assistant snapshots; their attachment records are retained for restoration. Any member of the business can separately choose Permanently delete in Trash and confirm the warning message. This removes the invoice, its attachments, stored D1 file chunks, and invoice notification history in one database batch. It cannot be restored and does not recall emails or reverse outside payments. The operation rejects a competing restore/update. Attachment cleanup currently supports the default D1 storage only; other storage backends reject permanent deletion when attachments exist.
 
 ## Search, filters, export, and dialogs
 
@@ -525,6 +525,7 @@ General JSON request bodies are limited to 64 KiB. Most JSON responses use `Cach
 | POST       | `/api/invoices/:invoiceId/notes`                        | Update notes.                                                    |
 | POST       | `/api/invoices/:invoiceId/payment-details`              | Set a paid invoice's method and applicable check reference.      |
 | POST       | `/api/invoices/:invoiceId/delete`                       | Move to Trash.                                                   |
+| POST | `/api/invoices/:invoiceId/purge` | Permanently remove a trashed invoice; business membership and `confirmed: true` required. |
 | POST       | `/api/invoices/:invoiceId/restore`                      | Restore from Trash.                                              |
 | POST       | `/api/invoices/:invoiceId/void`                         | Void an open invoice record.                                     |
 | POST       | `/api/invoices/:invoiceId/simulate`                     | Record a simulated success/failure.                              |

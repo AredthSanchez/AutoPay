@@ -64,6 +64,7 @@ export const api = {
   action: (id, action, outcome) =>
     request(`/invoices/${id}/${action}`, { outcome, authorized: action === "call" }),
   delete: (id) => request(`/invoices/${id}/delete`, {}),
+  purge: (id) => request(`/invoices/${id}/purge`, { confirmed: true }),
   restore: (id) => request(`/invoices/${id}/restore`, {}),
   attachments: (id) => request(`/invoices/${id}/attachments`),
   // The browser labels the parts of this file upload itself. Setting that label here would
