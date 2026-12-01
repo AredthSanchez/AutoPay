@@ -68,6 +68,8 @@ All paths are relative to the repository root. Links point to the editable files
 | [worker/index.mjs](../worker/index.mjs)                                             | Worker HTTP/cron entry                        | Receives requests sent to AutoPay. Serves the website files, provides public login settings, and passes business requests to the server code after checking the login. Also starts scheduled report emails and adds browser security settings to responses.                                                                                              |
 | [wrangler.jsonc](../wrangler.jsonc)                                                 | Cloudflare runtime configuration              | Tells Cloudflare which server file to run, where the built website is located, which database to use, and when to run scheduled reports. Includes public login settings; private keys are stored separately. The setup checker reads this file as JSON, so comments are kept in this guide instead.                                                      |
 | [tests/permanent-delete.test.mjs](../tests/permanent-delete.test.mjs) | Permanent invoice deletion tests | Checks team-member access, explicit confirmation, Trash-only deletion, scoped file cleanup, transaction rollback, competing restores, and unsupported storage rejection. |
+| [drizzle/0007_deleted_clients.sql](../drizzle/0007_deleted_clients.sql) | Deleted-client markers | Keeps old invoices from recreating removed client profiles. |
+| [tests/client-delete.test.mjs](../tests/client-delete.test.mjs) | Client deletion tests | Checks team access, confirmation, business isolation, preserved invoices/files, legacy clients, explicit re-creation, and rollback. |
 
 ## Important contracts
 

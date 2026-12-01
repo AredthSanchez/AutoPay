@@ -771,3 +771,9 @@ API routes, all requiring the normal authenticated business scope:
 | `POST /api/reports/:id/retry`    | Owner-only retry of an eligible report belonging to the current business.                     |
 
 Apply migration `0006_scheduled_reports.sql` before deploying the new Worker. The handler is invoked by Cloudflare scheduled events; there is no public HTTP trigger. New Cloudflare cron settings may take up to 15 minutes to propagate. See the [Cloudflare Cron Trigger documentation](https://developers.cloudflare.com/workers/configuration/cron-triggers/).
+
+### Client deletion
+
+Any business member can use Delete client in the client profile. A confirmation message explains that the saved profile and banking fields are removed, while historical invoices, notes on those invoices, and invoice attachments remain. POST `/api/clients/:clientId/delete` requires business membership and `{confirmed: true}`. It also supports client entries inferred from legacy invoices.
+
+Migration `0007_deleted_clients.sql` records removed business/email pairs so old invoices do not recreate a deleted profile in client listings. New invoices do not automatically restore that client. Explicitly adding a client with the same email clears the marker. The profile itself is deleted, including encrypted bank fields; its email still exists in historical invoice snapshots and the deletion marker. This is not complete erasure of every reference to the client.

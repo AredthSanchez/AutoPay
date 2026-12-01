@@ -23,6 +23,7 @@ export function setup({ env = {}, databaseFiles = false } = {}) {
     "0004_database_files.sql",
     "0005_bank_migration.sql",
     "0006_scheduled_reports.sql",
+    "0007_deleted_clients.sql",
   ])
     sqlite.exec(readFileSync(new URL("../drizzle/" + migration, import.meta.url), "utf8"));
   const db = {

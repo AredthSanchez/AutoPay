@@ -89,6 +89,7 @@ function App({ account, business, businesses, switchBusiness, onSignOut }) {
     [invoices, setInvoices] = useState([]),
     [editingClient, setEditingClient] = useState(null),
     [clientSearch, setClientSearch] = useState(""),
+    [clientDeleteError, setClientDeleteError] = useState(""),
     [trash, setTrash] = useState([]),
     [filters, setFilters] = useState(emptyFilters),
     [showFilters, setShowFilters] = useState(false),
@@ -1603,6 +1604,7 @@ function App({ account, business, businesses, switchBusiness, onSignOut }) {
                   purge: "Permanently delete invoice?",
                   bank: "Client bank information",
                   clientdetails: "Client profile",
+                  clientdelete: "Delete this client?",
                   notes: "Invoice notes",
                   payment: "Payment details",
                   voice: "Voice payment",
@@ -1650,9 +1652,59 @@ function App({ account, business, businesses, switchBusiness, onSignOut }) {
                 {busy ? "Deleting…" : "Move selected to Trash"}
               </button>
             </>
+          ) : modal === "clientdelete" && editingClient ? (
+            <>
+              <p>
+                <strong>{editingClient.name}</strong> · {editingClient.email}
+              </p>
+              <p className="muted">
+                Delete this client's saved profile, notes, address, and bank information? Existing
+                invoices and their attachments will stay saved. The profile cannot be restored, but
+                you can add the client again later.
+              </p>
+              {clientDeleteError && (
+                <p className="error" role="alert">
+                  {clientDeleteError}
+                </p>
+              )}
+              <div className="purge-actions">
+                <button
+                  className="secondary"
+                  disabled={busy}
+                  onClick={() => setModal("clientdetails")}
+                >
+                  Cancel
+                </button>
+                <button
+                  className="danger"
+                  disabled={busy}
+                  onClick={async () => {
+                    setBusy(true);
+                    setError("");
+                    try {
+                      await api.deleteClient(editingClient.id);
+                      setModal(null);
+                      setEditingClient(null);
+                      await load();
+                      notify("Client deleted; invoice history preserved");
+                    } catch (e) {
+                      setClientDeleteError(e.message);
+                    } finally {
+                      setBusy(false);
+                    }
+                  }}
+                >
+                  {busy ? "Deleting…" : "Delete client"}
+                </button>
+              </div>
+            </>
           ) : modal === "clientdetails" && editingClient ? (
             <ClientDetails
               client={editingClient}
+              remove={() => {
+                setClientDeleteError("");
+                setModal("clientdelete");
+              }}
               edit={() => setModal("client")}
               bank={() => setModal("bank")}
               invoice={() => openNew(editingClient)}
@@ -3234,7 +3286,7 @@ function BankForm({ client, onUpdated }) {
 }
 // Show the client's saved information and buttons to edit it, open bank details, or view their
 // invoices.
-function ClientDetails({ client, edit, bank, invoice }) {
+function ClientDetails({ client, edit, bank, invoice, remove }) {
   return (
     <div className="client-detail">
       <div className="client-detail-heading">
@@ -3292,6 +3344,9 @@ function ClientDetails({ client, edit, bank, invoice }) {
       <button className="primary submit" onClick={invoice}>
         <Plus size={14} />
         Create invoice for this client
+      </button>
+      <button type="button" className="danger" onClick={remove} style={{ marginTop: 12 }}>
+        <Trash2 size={14} /> Delete client
       </button>
     </div>
   );

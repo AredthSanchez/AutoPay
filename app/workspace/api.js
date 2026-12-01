@@ -102,6 +102,8 @@ export const api = {
     throw Error("Business records cannot be reset as sample data.");
   },
 };
+api.deleteClient = (id) =>
+  request("/clients/" + encodeURIComponent(id) + "/delete", { confirmed: true });
 api.updateClient = (id, d) => request("/clients/" + id, d);
 api.bank = (id) => request("/clients/" + id + "/bank");
 api.saveBank = (id, d) => request("/clients/" + id + "/bank", d);
