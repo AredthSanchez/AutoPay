@@ -8,13 +8,4 @@
   </defs>
   <rect width="64" height="64" rx="19" fill="url(#g)" />
   <path d="M17 45 29 18h9l9 27h-9l-1.5-6h-9L25 45Zm13-13h5l-2-8Z" fill="#fff" />
-  <circle cx="47" cy="17" r="7" fill="#a7f3d0" />
-  <path
-    d="m44 17 2 2 4-4"
-    fill="none"
-    stroke="#065f46"
-    stroke-width="2"
-    stroke-linecap="round"
-    stroke-linejoin="round"
-  />
 </svg>
