@@ -1346,6 +1346,17 @@ function App({ account, business, businesses, switchBusiness, onSignOut }) {
                           >
                             Edit client
                           </button>
+                          <button
+                            className="danger"
+                            aria-label={"Delete client " + c.name}
+                            onClick={() => {
+                              setEditingClient(c);
+                              setClientDeleteError("");
+                              setModal("clientdelete");
+                            }}
+                          >
+                            <Trash2 size={14} /> Delete client
+                          </button>
                         </div>
                         <section className="client-info-section">
                           <h4>Business address</h4>
@@ -3295,6 +3306,9 @@ function ClientDetails({ client, edit, bank, invoice, remove }) {
           <h3>{client.name}</h3>
           <p>{client.email}</p>
         </div>
+        <button type="button" className="danger" onClick={remove} style={{ marginLeft: "auto" }}>
+          <Trash2 size={14} /> Delete client
+        </button>
       </div>
       <div className="client-detail-section">
         <h4>Contact information</h4>
@@ -3344,9 +3358,6 @@ function ClientDetails({ client, edit, bank, invoice, remove }) {
       <button className="primary submit" onClick={invoice}>
         <Plus size={14} />
         Create invoice for this client
-      </button>
-      <button type="button" className="danger" onClick={remove} style={{ marginTop: 12 }}>
-        <Trash2 size={14} /> Delete client
       </button>
     </div>
   );
