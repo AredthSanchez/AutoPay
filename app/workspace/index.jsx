@@ -1980,11 +1980,6 @@ function InvoiceForm({
     <form ref={formRef} onSubmit={submit}>
       {initialInvoice && (
         <>
-          <p className="edit-notice">
-            These changes edit invoice records. Changing status to Paid records an external/manual
-            payment; it does not charge a client. Reopening or voiding a paid invoice does not
-            refund a payment.
-          </p>
           <div className="form-grid edit-controls">
             <label>
               Invoice number
