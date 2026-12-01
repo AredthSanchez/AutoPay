@@ -89,7 +89,6 @@ function App({ account, business, businesses, switchBusiness, onSignOut }) {
     [invoices, setInvoices] = useState([]),
     [editingClient, setEditingClient] = useState(null),
     [clientSearch, setClientSearch] = useState(""),
-    [clientDeleteError, setClientDeleteError] = useState(""),
     [trash, setTrash] = useState([]),
     [filters, setFilters] = useState(emptyFilters),
     [showFilters, setShowFilters] = useState(false),
@@ -1346,17 +1345,6 @@ function App({ account, business, businesses, switchBusiness, onSignOut }) {
                           >
                             Edit client
                           </button>
-                          <button
-                            className="danger"
-                            aria-label={"Delete client " + c.name}
-                            onClick={() => {
-                              setEditingClient(c);
-                              setClientDeleteError("");
-                              setModal("clientdelete");
-                            }}
-                          >
-                            <Trash2 size={14} /> Delete client
-                          </button>
                         </div>
                         <section className="client-info-section">
                           <h4>Business address</h4>
@@ -1615,7 +1603,6 @@ function App({ account, business, businesses, switchBusiness, onSignOut }) {
                   purge: "Permanently delete invoice?",
                   bank: "Client bank information",
                   clientdetails: "Client profile",
-                  clientdelete: "Delete this client?",
                   notes: "Invoice notes",
                   payment: "Payment details",
                   voice: "Voice payment",
@@ -1663,59 +1650,9 @@ function App({ account, business, businesses, switchBusiness, onSignOut }) {
                 {busy ? "Deleting…" : "Move selected to Trash"}
               </button>
             </>
-          ) : modal === "clientdelete" && editingClient ? (
-            <>
-              <p>
-                <strong>{editingClient.name}</strong> · {editingClient.email}
-              </p>
-              <p className="muted">
-                Delete this client's saved profile, notes, address, and bank information? Existing
-                invoices and their attachments will stay saved. The profile cannot be restored, but
-                you can add the client again later.
-              </p>
-              {clientDeleteError && (
-                <p className="error" role="alert">
-                  {clientDeleteError}
-                </p>
-              )}
-              <div className="purge-actions">
-                <button
-                  className="secondary"
-                  disabled={busy}
-                  onClick={() => setModal("clientdetails")}
-                >
-                  Cancel
-                </button>
-                <button
-                  className="danger"
-                  disabled={busy}
-                  onClick={async () => {
-                    setBusy(true);
-                    setError("");
-                    try {
-                      await api.deleteClient(editingClient.id);
-                      setModal(null);
-                      setEditingClient(null);
-                      await load();
-                      notify("Client deleted; invoice history preserved");
-                    } catch (e) {
-                      setClientDeleteError(e.message);
-                    } finally {
-                      setBusy(false);
-                    }
-                  }}
-                >
-                  {busy ? "Deleting…" : "Delete client"}
-                </button>
-              </div>
-            </>
           ) : modal === "clientdetails" && editingClient ? (
             <ClientDetails
               client={editingClient}
-              remove={() => {
-                setClientDeleteError("");
-                setModal("clientdelete");
-              }}
               edit={() => setModal("client")}
               bank={() => setModal("bank")}
               invoice={() => openNew(editingClient)}
@@ -1803,6 +1740,18 @@ function App({ account, business, businesses, switchBusiness, onSignOut }) {
             <ClientForm
               initialClient={editingClient}
               busy={busy}
+              onDelete={async () => {
+                setBusy(true);
+                try {
+                  await api.deleteClient(editingClient.id);
+                  setModal(null);
+                  setEditingClient(null);
+                  await load();
+                  notify("Client deleted; invoice history preserved");
+                } finally {
+                  setBusy(false);
+                }
+              }}
               onSave={async (d) => {
                 setBusy(true);
                 try {
@@ -2380,7 +2329,7 @@ function VoiceDialog({ invoice, live, busy, onRun, onSetup }) {
 export default App;
 // Edit the client's ordinary contact and business details here. Bank details use a separate
 // form available only to the business owner.
-function ClientForm({ onSave, busy, initialClient }) {
+function ClientForm({ onSave, onDelete, busy, initialClient }) {
   const [d, setD] = useState({
       name: initialClient?.name || "",
       email: initialClient?.email || "",
@@ -2390,7 +2339,54 @@ function ClientForm({ onSave, busy, initialClient }) {
       contactName: initialClient?.contactName || "",
       website: initialClient?.website || "",
     }),
-    [error, setError] = useState("");
+    [error, setError] = useState(""),
+    [confirmDelete, setConfirmDelete] = useState(false);
+  if (confirmDelete)
+    return (
+      <div className="purge-form">
+        <p>
+          <strong>Delete {initialClient.name}?</strong>
+        </p>
+        <p className="muted">
+          This removes the saved client profile and bank information. Existing invoices and their
+          attachments will stay saved. The profile cannot be restored, but you can add the client
+          again later.
+        </p>
+        {error && (
+          <p className="error" role="alert">
+            {error}
+          </p>
+        )}
+        <div className="purge-actions">
+          <button
+            type="button"
+            className="secondary"
+            disabled={busy}
+            onClick={() => {
+              setError("");
+              setConfirmDelete(false);
+            }}
+          >
+            Cancel
+          </button>
+          <button
+            type="button"
+            className="danger"
+            disabled={busy}
+            onClick={async () => {
+              setError("");
+              try {
+                await onDelete();
+              } catch (e) {
+                setError(e.message);
+              }
+            }}
+          >
+            {busy ? "Deleting…" : "Delete client"}
+          </button>
+        </div>
+      </div>
+    );
   return (
     <form
       onSubmit={async (e) => {
@@ -2406,6 +2402,31 @@ function ClientForm({ onSave, busy, initialClient }) {
         Save a client before creating any invoices. Use an international phone number for payment
         calls.
       </p>
+      {initialClient && (
+        <button
+          type="button"
+          disabled={busy}
+          onClick={() => {
+            setError("");
+            setConfirmDelete(true);
+          }}
+          style={{
+            display: "inline-flex",
+            alignItems: "center",
+            gap: 6,
+            background: "none",
+            border: 0,
+            color: "#a33225",
+            padding: "4px 0",
+            marginBottom: 14,
+            width: "auto",
+            textDecoration: "underline",
+            textUnderlineOffset: 3,
+          }}
+        >
+          <Trash2 size={14} /> Delete client
+        </button>
+      )}
       <div className="form-grid">
         <label>
           Client name
@@ -3297,7 +3318,7 @@ function BankForm({ client, onUpdated }) {
 }
 // Show the client's saved information and buttons to edit it, open bank details, or view their
 // invoices.
-function ClientDetails({ client, edit, bank, invoice, remove }) {
+function ClientDetails({ client, edit, bank, invoice }) {
   return (
     <div className="client-detail">
       <div className="client-detail-heading">
@@ -3306,9 +3327,6 @@ function ClientDetails({ client, edit, bank, invoice, remove }) {
           <h3>{client.name}</h3>
           <p>{client.email}</p>
         </div>
-        <button type="button" className="danger" onClick={remove} style={{ marginLeft: "auto" }}>
-          <Trash2 size={14} /> Delete client
-        </button>
       </div>
       <div className="client-detail-section">
         <h4>Contact information</h4>
